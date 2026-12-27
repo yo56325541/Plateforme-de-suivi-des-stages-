@@ -42,6 +42,16 @@ curl -H "Authorization: Bearer <jeton>" http://localhost:8080/api/tableau
 
 Un jeton est valable une heure (`jwt.duree`). La clé de signature vient de la variable d'environnement `JWT_SECRET` (32 caractères ou plus). Sans elle, une clé aléatoire est créée à chaque démarrage et les anciens jetons ne sont plus acceptés.
 
+## Client PHP
+
+Le dossier `client-php` contient une petite application séparée qui utilise l'API avec un jeton JWT : connexion, liste des stages, ajout, modification et suppression d'une entreprise. L'application Spring Boot doit être démarrée.
+
+```bash
+C:\xampp\php\php.exe -S localhost:8000 -t client-php
+```
+
+Ouvrir ensuite http://localhost:8000. La variable `API_URL` permet d'indiquer une autre adresse que `http://localhost:8080`.
+
 ## Tests
 
 ```bash

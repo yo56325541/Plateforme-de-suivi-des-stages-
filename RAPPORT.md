@@ -23,6 +23,7 @@ Découpage logique :
 - `web` : pages SSR
 - `api` : endpoints REST et DTO
 - `security`, `config` : authentification par session pour les pages, par jeton JWT pour l'API, données de démonstration
+- `client-php` : client séparé qui consomme l'API avec un jeton JWT
 - `dto` : formulaires partagés par le MVC et le JSON
 
 Découpage physique : un jar Spring Boot, une base MariaDB/MySQL, des fichiers statiques CSS et JavaScript servis par l'application. En Docker, la base et l'application sont deux conteneurs.
