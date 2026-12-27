@@ -44,6 +44,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -58,7 +59,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -356,7 +360,56 @@ class ParcoursStageTest {
 
     @Test
     void unStageInexistantAfficheUnePageDErreurLisible() throws Exception {
-        assertThat(page("/admin/stages/999999", "admin", "ADMIN")).contains("Stage introuvable.");
+        mockMvc.perform(get("/admin/stages/999999").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("Stage introuvable.")));
+    }
+
+    @Test
+    void leDossierDUnAutreEncadrantEstRefuse() throws Exception {
+        var etudiant = etudiantService.creer(etudiant("ETU90", "etudiant90@iit.tn"));
+        var encadrant = enseignantService.creer(enseignant("ENS90", "ens90@iit.tn"));
+        enseignantService.creer(enseignant("ENS91", "ens91@iit.tn"));
+        Stage stage = stageService.creer(stage(etudiant.getId(), encadrant.getId(), entrepriseService.creer(entreprise("Tyrell")).getId()));
+
+        mockMvc.perform(get("/enseignant/stages/" + stage.getId()).with(user("ENS91").roles("ENSEIGNANT")))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(containsString("Ce stage ne vous est pas affecté.")));
+    }
+
+    @Test
+    void lesCreationsAdminRedirigentPourNePasRenvoyerLeFormulaire() throws Exception {
+        creationRedirigee("/admin/etudiants", "Étudiant enregistré. Identifiant : ETU92 — mot de passe initial : etu123.",
+                "matricule", "ETU92", "nom", "Khelifi", "prenom", "Nour", "email", "etu92@iit.tn", "filiere", "GL", "niveau", "3ème année");
+        creationRedirigee("/admin/enseignants", "Enseignant enregistré. Identifiant : ENS92 — mot de passe initial : ens123.",
+                "matricule", "ENS92", "nom", "Haddad", "prenom", "Sami", "email", "ens92@iit.tn", "specialite", "Java", "grade", "Assistant");
+        creationRedirigee("/admin/entreprises", "Entreprise enregistrée.",
+                "nom", "Cyberdyne", "secteur", "TIC", "adresse", "Rue 1", "ville", "Sfax", "nomTuteur", "Rim Bouzid");
+        var etudiant = etudiantService.creer(etudiant("ETU93", "etudiant93@iit.tn"));
+        var entreprise = entrepriseService.creer(entreprise("Weyland"));
+        creationRedirigee("/admin/stages", "Stage créé. Les cinq étapes de suivi ont été ouvertes.",
+                "etudiantId", etudiant.getId().toString(), "entrepriseId", entreprise.getId().toString(),
+                "sujet", "Suivi des incidents", "description", "Application de suivi", "dateDebut", "2026-10-01", "dateFin", "2027-01-31");
+        assertThat(stageRepository.findByEtudiantId(etudiant.getId())).isPresent();
+
+        // Un matricule déjà pris : pas de redirection, la popup garde la saisie et affiche le refus.
+        assertThat(mockMvc.perform(creation("/admin/etudiants", "matricule", "ETU92", "nom", "Autre", "prenom", "Nour",
+                        "email", "autre92@iit.tn", "filiere", "GL", "niveau", "3ème année"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).contains(POPUP_OUVERTE, "value=\"Autre\"");
+    }
+
+    private void creationRedirigee(String url, String message, String... champs) throws Exception {
+        var reponse = mockMvc.perform(creation(url, champs)).andExpect(redirectedUrl(url)).andExpect(flash().attribute("succes", message)).andReturn();
+        assertThat(mockMvc.perform(get(url).with(user("admin").roles("ADMIN")).flashAttrs(reponse.getFlashMap()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).contains(message).doesNotContain(POPUP_OUVERTE);
+    }
+
+    private MockHttpServletRequestBuilder creation(String url, String... champs) {
+        var requete = post(url).with(user("admin").roles("ADMIN")).with(csrf());
+        for (int i = 0; i < champs.length; i += 2) {
+            requete.param(champs[i], champs[i + 1]);
+        }
+        return requete;
     }
 
     @Test
