@@ -53,9 +53,7 @@
         appel?.abort();
         appel = new AbortController();
         try {
-            const reponse = await fetch("/api/recherche?q=" + encodeURIComponent(texte), {
-                headers: { Accept: "application/json" }, signal: appel.signal
-            });
+            const reponse = await appelApi("/api/recherche?q=" + encodeURIComponent(texte), { signal: appel.signal });
             if (!reponse.ok) throw new Error();
             afficher(await reponse.json());
         } catch (erreur) {
