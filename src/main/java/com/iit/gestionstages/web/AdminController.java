@@ -80,23 +80,21 @@ public class AdminController {
     }
 
     @PostMapping("/etudiants")
-    public String creerEtudiant(@Valid @ModelAttribute("form") EtudiantForm form, BindingResult result, Model model) {
+    public String creerEtudiant(@Valid @ModelAttribute("form") EtudiantForm form,
+                                BindingResult result, Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
             preparerEtudiants(model);
             return "admin/etudiants";
         }
         try {
             etudiantService.creer(form);
-            model.addAttribute("succes", messageCompte("Étudiant enregistré", form.getMatricule(), etudiantService.motDePasseGenere(form), EtudiantService.MOT_DE_PASSE_INITIAL));
+            redirect.addFlashAttribute("succes", messageCompte("Étudiant enregistré", form.getMatricule(), etudiantService.motDePasseGenere(form), EtudiantService.MOT_DE_PASSE_INITIAL));
+            return "redirect:/admin/etudiants";
         } catch (RegleMetierException ex) {
             result.reject("metier", ex.getMessage());
-        }
-        preparerEtudiants(model);
-        if (result.hasErrors()) {
+            preparerEtudiants(model);
             return "admin/etudiants";
         }
-        model.addAttribute("form", new EtudiantForm());
-        return "admin/etudiants";
     }
 
     @GetMapping("/etudiants/{id}")
@@ -138,20 +136,21 @@ public class AdminController {
     }
 
     @PostMapping("/enseignants")
-    public String creerEnseignant(@Valid @ModelAttribute("form") EnseignantForm form, BindingResult result, Model model) {
+    public String creerEnseignant(@Valid @ModelAttribute("form") EnseignantForm form,
+                                  BindingResult result, Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
             preparerEnseignants(model);
             return "admin/enseignants";
         }
         try {
             enseignantService.creer(form);
-            model.addAttribute("succes", messageCompte("Enseignant enregistré", form.getMatricule(), form.getMotDePasse() == null || form.getMotDePasse().isBlank(), EnseignantService.MOT_DE_PASSE_INITIAL));
-            model.addAttribute("form", new EnseignantForm());
+            redirect.addFlashAttribute("succes", messageCompte("Enseignant enregistré", form.getMatricule(), form.getMotDePasse() == null || form.getMotDePasse().isBlank(), EnseignantService.MOT_DE_PASSE_INITIAL));
+            return "redirect:/admin/enseignants";
         } catch (RegleMetierException ex) {
             result.reject("metier", ex.getMessage());
+            preparerEnseignants(model);
+            return "admin/enseignants";
         }
-        preparerEnseignants(model);
-        return "admin/enseignants";
     }
 
     @GetMapping("/enseignants/{id}")
@@ -193,20 +192,21 @@ public class AdminController {
     }
 
     @PostMapping("/entreprises")
-    public String creerEntreprise(@Valid @ModelAttribute("form") EntrepriseForm form, BindingResult result, Model model) {
+    public String creerEntreprise(@Valid @ModelAttribute("form") EntrepriseForm form,
+                                  BindingResult result, Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
             preparerEntreprises(model);
             return "admin/entreprises";
         }
         try {
             entrepriseService.creer(form);
-            model.addAttribute("succes", "Entreprise enregistrée.");
-            model.addAttribute("form", new EntrepriseForm());
+            redirect.addFlashAttribute("succes", "Entreprise enregistrée.");
+            return "redirect:/admin/entreprises";
         } catch (RegleMetierException ex) {
             result.reject("metier", ex.getMessage());
+            preparerEntreprises(model);
+            return "admin/entreprises";
         }
-        preparerEntreprises(model);
-        return "admin/entreprises";
     }
 
     @GetMapping("/entreprises/{id}")
@@ -248,18 +248,16 @@ public class AdminController {
     }
 
     @PostMapping("/stages")
-    public String creerStage(@Valid @ModelAttribute("form") StageForm form, BindingResult result, Model model) {
+    public String creerStage(@Valid @ModelAttribute("form") StageForm form,
+                             BindingResult result, Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
             preparerStages(model);
             return "admin/stages";
         }
         try {
-            Stage stage = stageService.creer(form);
-            model.addAttribute("succes", "Stage créé. Les cinq étapes de suivi ont été ouvertes.");
-            model.addAttribute("form", new StageForm());
-            preparerStages(model);
-            model.addAttribute("stageCree", stage.getId());
-            return "admin/stages";
+            stageService.creer(form);
+            redirect.addFlashAttribute("succes", "Stage créé. Les cinq étapes de suivi ont été ouvertes.");
+            return "redirect:/admin/stages";
         } catch (RegleMetierException ex) {
             result.reject("metier", ex.getMessage());
             preparerStages(model);
