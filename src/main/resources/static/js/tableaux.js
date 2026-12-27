@@ -1,7 +1,5 @@
 // Tableaux du tableau de bord, rendus dans le navigateur à partir de l'API REST /api.
 (() => {
-    const token = document.querySelector('meta[name="_csrf"]').content;
-    const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
     const zone = document.getElementById("tableaux");
     const ONGLET = "tableaux.onglet";
     const MESSAGE = "tableaux.message";
@@ -19,10 +17,8 @@
     }
 
     async function api(url, options = {}) {
-        const headers = { Accept: "application/json", ...(options.headers || {}) };
-        if (options.body) headers["Content-Type"] = "application/json";
-        if (options.method && options.method !== "GET") headers[csrfHeader] = token;
-        const response = await fetch(url, { ...options, headers });
+        const headers = options.body ? { "Content-Type": "application/json" } : {};
+        const response = await appelApi(url, { ...options, headers });
         if (response.status === 204) return null;
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {

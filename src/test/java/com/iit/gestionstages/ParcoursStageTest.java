@@ -174,7 +174,6 @@ class ParcoursStageTest {
     void lApiCreeUnEtudiantPourLAdministrateur() throws Exception {
         mockMvc.perform(post("/api/etudiants")
                         .with(user("admin").roles("ADMIN"))
-                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"matricule":"ETUAPI","nom":"Test","prenom":"Sara","email":"sara.api@iit.tn","filiere":"Génie logiciel","niveau":"3ème année"}

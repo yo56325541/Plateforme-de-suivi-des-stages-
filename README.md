@@ -26,6 +26,22 @@ Les comptes créés ensuite utilisent le matricule comme identifiant. Sans mot d
 
 Dans le tableau de bord de l'administrateur, les onglets Stages, Étudiants, Enseignants et Entreprises sont rendus dans le navigateur par `static/js/tableaux.js` : ils chargent les données avec `GET /api/tableau` et envoient les créations et suppressions à l'API.
 
+## Sécurité
+
+| Partie | Approche | Fonctionnement |
+| --- | --- | --- |
+| Pages Thymeleaf | Stateful | Formulaire `/login`, session et protection CSRF |
+| API `/api/**` | Stateless | Jeton JWT dans l'en-tête `Authorization: Bearer <jeton>`, aucune session |
+
+Obtenir un jeton, puis appeler l'API (avec `curl` ou l'outil ARC) :
+
+```bash
+curl -d "username=admin&password=admin123" http://localhost:8080/auth/login
+curl -H "Authorization: Bearer <jeton>" http://localhost:8080/api/tableau
+```
+
+Un jeton est valable une heure (`jwt.duree`). La clé de signature vient de la variable d'environnement `JWT_SECRET` (32 caractères ou plus). Sans elle, une clé aléatoire est créée à chaque démarrage et les anciens jetons ne sont plus acceptés.
+
 ## Tests
 
 ```bash
